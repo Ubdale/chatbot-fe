@@ -42,6 +42,10 @@ export function DatasetsView() {
       form.append("mode", mode);
       const ds = await api<UploadResult>("/datasets", { form });
       setDatasets((list) => [ds, ...(list ?? [])]);
+      // Extra sheets become their own datasets server-side; refresh so they appear now.
+      if (ds.extra_sheets?.length) {
+        api<DatasetSummary[]>("/datasets").then(setDatasets).catch(() => undefined);
+      }
       const others = ds.sheet_names.filter((s) => s !== ds.sheet_name);
       setNotice(
         ds.kind === "document"

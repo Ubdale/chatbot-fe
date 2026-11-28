@@ -108,7 +108,10 @@ export function DatasetDetail({ id }: { id: string }) {
                 key={doctor.version}
                 datasetId={dataset.id}
                 issues={doctor.issues}
-                onFixed={() => setReloads((n) => n + 1)}
+                onFixed={() => {
+                  setReloads((n) => n + 1);
+                  void checkData(); // re-scan so the panel reflects the fixed version
+                }}
               />
             </>
           )}
