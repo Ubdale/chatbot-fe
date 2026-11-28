@@ -92,10 +92,9 @@ export function ChatView() {
     datasetId: null,
     messages: [],
   });
-  const [chosenDatasetId, setChosenDatasetId] = useState<string | null>(null);
   // Lets any chat (even an existing one) switch to another data source; the override is
   // scoped to the conversation it was made in (null = a new, unsaved chat).
-  const [override, setOverride] = useState<{ conv: string | null; id: string } | null>(null);
+  const [override, setOverride] = useState<{ conv: string | null; id: string; param: string | null } | null>(null);
   const [detail, setDetail] = useState<Dataset | null>(null);
   // The in-flight question, tagged with the chat it belongs to (so it never shows in
   // another chat you switch to).
@@ -116,16 +115,19 @@ export function ChatView() {
     ? threadLoaded
       ? thread.datasetId
       : null
-    : // The URL's ?d= (the file you just clicked "Ask" on) wins, even before the list
-      // finishes loading, so a new upload is never ignored for the previous one.
-      (datasets?.find((d) => d.id === (chosenDatasetId ?? datasetParam))?.id ??
-        chosenDatasetId ??
+    : // The URL's ?d= (the file you just clicked "Ask" on) always wins — even before the
+      // list loads — so a new choice is never ignored for a previously selected one. A
+      // manual dropdown change is carried by `override` below, not a sticky value.
+      (datasets?.find((d) => d.id === datasetParam)?.id ??
         datasetParam ??
         datasets?.[0]?.id ??
         null);
   // A chosen override for THIS conversation (and still in the list) wins.
   const sourceOverride =
-    override && override.conv === conversationId && datasets?.some((d) => d.id === override.id)
+    override &&
+    override.conv === conversationId &&
+    override.param === datasetParam &&
+    datasets?.some((d) => d.id === override.id)
       ? override.id
       : null;
   const datasetId = sourceOverride ?? baseDatasetId;
@@ -363,10 +365,7 @@ export function ChatView() {
           {datasets && datasets.length > 0 ? (
             <Select
               value={datasetId ?? ""}
-              onValueChange={(v) => {
-                setChosenDatasetId(v);
-                setOverride({ conv: conversationId, id: v });
-              }}
+              onValueChange={(v) => setOverride({ conv: conversationId, id: v, param: datasetParam })}
               ariaLabel="Data source"
               className="max-w-[60%]"
               items={datasets.map((d) => ({
